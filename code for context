@@ -1,0 +1,14 @@
+You are an expert Python cybersecurity developer. Create a secure Python login validation function named `validate_login` that:
+
+1. Accepts email and password as parameters.
+2. Validates email format using regular expressions (`re`).
+3. Uses bcrypt with 12 salt rounds for secure password hashing and verification.
+4. Implements rate limiting to block brute-force attacks.
+5. Handles missing inputs, invalid emails, incorrect credentials, and excessive login attempts.
+6. Uses try-except blocks for graceful exception handling.
+7. Returns clear error and success messages.
+8. Follows PEP 8 coding standards.
+9. Includes a comprehensive docstring explaining parameters, data types, and return values.
+10. Never stores passwords in plain text.
+
+Generate clean, readable, secure Python code with appropriate comments.
