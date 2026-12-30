@@ -1,0 +1,118 @@
+
+import re
+import bcrypt
+import time
+
+# Rate limiting settings
+MAX_ATTEMPTS = 3
+LOCKOUT_TIME = 60
+
+failed_attempts = 0
+lockout_start = 0
+
+
+def validate_login(email, password, stored_hash):
+    """
+    Validate user login credentials securely.
+
+    Parameters:
+        email (str): User's email address.
+        password (str): Password entered by the user.
+        stored_hash (bytes): Previously stored bcrypt password hash.
+
+    Returns:
+        tuple: A Boolean indicating login status and a message.
+
+    Raises:
+        No exceptions intentionally; common errors are handled
+        using try-except blocks.
+    """
+
+    global failed_attempts, lockout_start
+
+    try:
+        # Check for missing inputs
+        if not email or not password or not stored_hash:
+            return False, "Email and password are required."
+
+        # Validate email format
+        pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+
+        if not re.fullmatch(pattern, email):
+            return False, "Invalid email format."
+
+        # Check whether account is locked
+        if failed_attempts >= MAX_ATTEMPTS:
+            elapsed_time = time.time() - lockout_start
+
+            if elapsed_time < LOCKOUT_TIME:
+                remaining = int(LOCKOUT_TIME - elapsed_time) + 1
+                return False, f"Too many attempts. Try again in {remaining} seconds."
+
+            # Reset attempts after lockout expires
+            failed_attempts = 0
+            lockout_start = 0
+
+        # Verify password using bcrypt
+        if bcrypt.checkpw(
+            password.encode("utf-8"),
+            stored_hash
+        ):
+            failed_attempts = 0
+            lockout_start = 0
+            return True, "Login successful."
+
+        # Increase failed login attempts
+        failed_attempts += 1
+
+        if failed_attempts >= MAX_ATTEMPTS:
+            lockout_start = time.time()
+            return False, "Too many failed attempts. Account locked for 60 seconds."
+
+        return False, "Incorrect password."
+
+    except (ValueError, TypeError, AttributeError) as error:
+        return False, f"Invalid input: {error}"
+
+    except Exception:
+        return False, "An unexpected error occurred during login."
+
+
+# Registration: Accept user details
+try:
+    email = input("Enter your email: ").strip()
+    password = input("Create your password: ")
+
+    # Validate registration inputs
+    pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+
+    if not email or not password:
+        print("Email and password are required.")
+
+    elif not re.fullmatch(pattern, email):
+        print("Invalid email format.")
+
+    else:
+        # Hash password using bcrypt with 12 rounds
+        stored_hash = bcrypt.hashpw(
+            password.encode("utf-8"),
+            bcrypt.gensalt(rounds=12)
+        )
+
+        print("Registration successful.")
+
+        # Login section
+        print("\n--- Login ---")
+        login_email = input("Enter your email: ").strip()
+        login_password = input("Enter your password: ")
+
+        status, message = validate_login(
+            login_email,
+            login_password,
+            stored_hash
+        )
+
+        print(message)
+
+except Exception:
+    print("An error occurred. Please try again.")
